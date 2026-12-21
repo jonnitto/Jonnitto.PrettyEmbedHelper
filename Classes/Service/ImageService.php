@@ -4,7 +4,6 @@ namespace Jonnitto\PrettyEmbedHelper\Service;
 
 use Doctrine\Common\Collections\ArrayCollection;
 use Jonnitto\PrettyEmbedHelper\Utility\Utility;
-use Neos\ContentRepository\Core\NodeType\NodeTypeName;
 use Neos\ContentRepository\Core\Projection\ContentGraph\Node;
 use Neos\ContentRepository\Core\Projection\ContentGraph\VisibilityConstraints;
 use Neos\ContentRepository\Core\SharedModel\Workspace\Workspace;
@@ -72,7 +71,9 @@ class ImageService
         ?string $filenameSuffix = null,
         ?string $copyrightHolder = null
     ): ?object {
-        if (!$node->nodeTypeName->equals(NodeTypeName::fromString('Jonnitto.PrettyEmbedHelper:Mixin.Metadata'))) {
+        $nodeTypeManager = $this->contentRepositoryRegistry->get($node->contentRepositoryId)->getNodeTypeManager();
+        $nodeType = $nodeTypeManager->getNodeType($node->nodeTypeName);
+        if ($nodeType === null || !$nodeType->isOfType('Jonnitto.PrettyEmbedHelper:Mixin.Metadata')) {
             return null;
         }
 
@@ -201,11 +202,13 @@ class ImageService
         $subgraph = $contentRepository
             ->getContentGraph($targetWorkspace->workspaceName)
             ->getSubgraph($node->dimensionSpacePoint, VisibilityConstraints::frontend());
+        $nodeType = $contentRepository->getNodeTypeManager()->getNodeType($node->nodeTypeName);
 
         if (
             !$targetWorkspace->isRootWorkspace() ||
             !($subgraph->findNodeById($node->aggregateId) === null) ||
-            !$node->nodeTypeName->equals(NodeTypeName::fromString('Jonnitto.PrettyEmbedHelper:Mixin.Metadata'))
+            $nodeType === null ||
+            !$nodeType->isOfType('Jonnitto.PrettyEmbedHelper:Mixin.Metadata')
         ) {
             return;
         }
